@@ -1,0 +1,1 @@
+# template-vertical-slide-shared
