@@ -1,0 +1,483 @@
+{
+  "info": {
+    "name": "Col Satélites — Smoke Test QA + PROD v1.1.0",
+    "_postman_id": "col-sat-smoke-110",
+    "description": "Smoke test 11 endpoints QA (us-west-2) + PROD (us-east-1). Invitados activos en QA. PROD requiere activación de feature flags + rutas API GW.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "QA — us-west-2",
+      "item": [
+        {
+          "name": "01 Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/health",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "health"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('status Healthy', () => { const b = pm.response.json(); pm.expect(b.status).to.eql('Healthy'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "02 Health Ready",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/health/ready",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "health", "ready"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('DB Connected', () => { const b = pm.response.json(); pm.expect(b.details.database).to.eql('Connected'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "03 Ejecutivos Cartera",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/api/websol/ejecutivos-cartera",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "api", "websol", "ejecutivos-cartera"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + data array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.be.an('array'); pm.expect(b.data.length).to.be.greaterThan(0); });",
+            "pm.test('tiene codigoEjecutivo y nombreEjecutivo', () => { const item = pm.response.json().data[0]; pm.expect(item).to.have.property('codigoEjecutivo'); pm.expect(item).to.have.property('nombreEjecutivo'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "04 Loteria Acumulacion",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/api/reportes/loteria/acumulacion?idDetalle=1158",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "api", "reportes", "loteria", "acumulacion"],
+              "query": [{ "key": "idDetalle", "value": "1158" }]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + data array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "05 Sorteo Acumulacion",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/api/reportes/sorteo/acumulacion?idDetalle=1150",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "api", "reportes", "sorteo", "acumulacion"],
+              "query": [{ "key": "idDetalle", "value": "1150" }]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + data array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "06 Sorteo Resultado",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/api/reportes/sorteo/resultado",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "api", "reportes", "sorteo", "resultado"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + data array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "07 Loteria Resultado",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/api/reportes/loteria/resultado",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "api", "reportes", "loteria", "resultado"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + data array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "08 Etiquetas Invitado",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/api/websol/invitados/89461/etiquetas",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "api", "websol", "invitados", "89461", "etiquetas"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + etiquetasPromociones array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.have.property('etiquetasPromociones'); pm.expect(b.data.etiquetasPromociones).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "09 Puntos Invitado (sin fechas)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/api/websol/invitados/89461/puntos",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "api", "websol", "invitados", "89461", "puntos"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + totalPuntos + detallesPuntos', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.have.property('totalPuntos'); pm.expect(b.data.detallesPuntos).to.be.an('array'); pm.expect(b.data.detallesPuntos.length).to.be.greaterThan(0); });",
+            "pm.test('item tiene fecha y totalPuntos', () => { const item = pm.response.json().data.detallesPuntos[0]; pm.expect(item).to.have.property('fecha'); pm.expect(item).to.have.property('totalPuntos'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "10 Puntos Invitado (rango 30 días — 200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/api/websol/invitados/89461/puntos?startDate=2026-04-01&endDate=2026-05-01",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "api", "websol", "invitados", "89461", "puntos"],
+              "query": [
+                { "key": "startDate", "value": "2026-04-01" },
+                { "key": "endDate", "value": "2026-05-01" }
+              ]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + detallesPuntos filtrado', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data.detallesPuntos).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "11 Puntos Invitado (rango >31 días — 400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im" },
+              { "key": "Host", "value": "2ngfmp3sye.execute-api.us-west-2.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com/production/api/websol/invitados/89461/puntos?startDate=2026-01-01&endDate=2026-05-09",
+              "protocol": "https",
+              "host": ["vpce-08f46b8fc01cf7192-0m5v0pay.execute-api.us-west-2.vpce.amazonaws.com"],
+              "path": ["production", "api", "websol", "invitados", "89461", "puntos"],
+              "query": [
+                { "key": "startDate", "value": "2026-01-01" },
+                { "key": "endDate", "value": "2026-05-09" }
+              ]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+            "pm.test('error rango >31 días', () => { const b = pm.response.json(); pm.expect(b.error).to.include('31'); });"
+          ], "type": "text/javascript" }}]
+        }
+      ]
+    },
+    {
+      "name": "PROD — us-east-1",
+      "item": [
+        {
+          "name": "01 Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/health",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "health"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('status Healthy', () => { const b = pm.response.json(); pm.expect(b.status).to.eql('Healthy'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "02 Health Ready",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/health/ready",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "health", "ready"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('DB Connected', () => { const b = pm.response.json(); pm.expect(b.details.database).to.eql('Connected'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "03 Ejecutivos Cartera",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/api/websol/ejecutivos-cartera",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "api", "websol", "ejecutivos-cartera"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + data array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.be.an('array'); pm.expect(b.data.length).to.be.greaterThan(0); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "04 Loteria Acumulacion",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/api/reportes/loteria/acumulacion?idDetalle=1174",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "api", "reportes", "loteria", "acumulacion"],
+              "query": [{ "key": "idDetalle", "value": "1174" }]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + data array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "05 Sorteo Acumulacion",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/api/reportes/sorteo/acumulacion?idDetalle=1150",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "api", "reportes", "sorteo", "acumulacion"],
+              "query": [{ "key": "idDetalle", "value": "1150" }]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + data array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "06 Sorteo Resultado",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/api/reportes/sorteo/resultado",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "api", "reportes", "sorteo", "resultado"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + data array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "07 Loteria Resultado",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/api/reportes/loteria/resultado",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "api", "reportes", "loteria", "resultado"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + data array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "08 Etiquetas Invitado",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/api/websol/invitados/89461/etiquetas",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "api", "websol", "invitados", "89461", "etiquetas"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + etiquetasPromociones array', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.have.property('etiquetasPromociones'); pm.expect(b.data.etiquetasPromociones).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "09 Puntos Invitado (sin fechas)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/api/websol/invitados/89461/puntos",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "api", "websol", "invitados", "89461", "puntos"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + totalPuntos + detallesPuntos', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data).to.have.property('totalPuntos'); pm.expect(b.data.detallesPuntos).to.be.an('array'); pm.expect(b.data.detallesPuntos.length).to.be.greaterThan(0); });",
+            "pm.test('item tiene fecha y totalPuntos', () => { const item = pm.response.json().data.detallesPuntos[0]; pm.expect(item).to.have.property('fecha'); pm.expect(item).to.have.property('totalPuntos'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "10 Puntos Invitado (rango 30 días — 200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/api/websol/invitados/89461/puntos?startDate=2026-04-01&endDate=2026-05-01",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "api", "websol", "invitados", "89461", "puntos"],
+              "query": [
+                { "key": "startDate", "value": "2026-04-01" },
+                { "key": "endDate", "value": "2026-05-01" }
+              ]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('success true + detallesPuntos filtrado', () => { const b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.data.detallesPuntos).to.be.an('array'); });"
+          ], "type": "text/javascript" }}]
+        },
+        {
+          "name": "11 Puntos Invitado (rango >31 días — 400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-api-key", "value": "NCt8TVoulfixvULcAbSi4Ux8KBrf4Xk3FtZ9oena" },
+              { "key": "Host", "value": "904mdjq8nl.execute-api.us-east-1.amazonaws.com" }
+            ],
+            "url": {
+              "raw": "https://vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com/production/api/websol/invitados/89461/puntos?startDate=2026-01-01&endDate=2026-05-09",
+              "protocol": "https",
+              "host": ["vpce-02b865cf786f9e7c4-t5wl9xg9.execute-api.us-east-1.vpce.amazonaws.com"],
+              "path": ["production", "api", "websol", "invitados", "89461", "puntos"],
+              "query": [
+                { "key": "startDate", "value": "2026-01-01" },
+                { "key": "endDate", "value": "2026-05-09" }
+              ]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+            "pm.test('error rango >31 días', () => { const b = pm.response.json(); pm.expect(b.error).to.include('31'); });"
+          ], "type": "text/javascript" }}]
+        }
+      ]
+    }
+  ]
+}

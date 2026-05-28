@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  <AssemblyName>Workers.ETL.Lambda.InsertExecutive</AssemblyName>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <PackageReference Include="Amazon.Lambda.Core" Version="2.8.1" />
+    <PackageReference Include="Amazon.Lambda.Serialization.SystemTextJson" Version="2.4.5" />
+    <PackageReference Include="Amazon.Lambda.SQSEvents" Version="2.2.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../Modules/WebSol/WebSol.csproj" />
+    <ProjectReference Include="../../../Shared/Shared.Providers.Sql/Shared.Providers.Sql.csproj" />
+    <ProjectReference Include="../../../Shared/Shared.Providers.Firestore/Shared.Providers.Firestore.csproj" />
+    <ProjectReference Include="../../../Shared/Shared.Providers.Secrets/Shared.Providers.Secrets.csproj" />
+    <ProjectReference Include="../../../Shared/Shared.Abstractions/Shared.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

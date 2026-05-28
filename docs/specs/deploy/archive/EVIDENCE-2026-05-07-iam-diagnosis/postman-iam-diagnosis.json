@@ -1,0 +1,286 @@
+{
+  "info": {
+    "name": "Col Satélites — Diagnóstico IAM PROD 2026-05-07",
+    "_postman_id": "col-sat-iam-diagnosis-20260507",
+    "description": "Colección para reproducir y verificar el error IAM de PROD 2026-05-07.\n\nESCENARIOS:\n- [A] :8092 → imagen hotfix + PROD secret us-east-1 + sin IAM → reproduce 500 todos endpoints\n- [B] :8093 → imagen hotfix + QA secret us-west-2 + sin IAM → mismo error (referencia Angelo)\n- [C] :8091 → POST-FIX verificación vía Docker PROD (real AWS creds con permiso Task Role)\n\nSetup escenario A (terminal):\n  docker run -d --name test-prod-noiam -p 8092:8080 \\\n    -e ASPNETCORE_ENVIRONMENT=Production \\\n    -e AWS_REGION=us-east-1 \\\n    -e AWS_ACCESS_KEY_ID=FAKEKEYID \\\n    -e AWS_SECRET_ACCESS_KEY=FAKESECRETKEY \\\n    col-satelites-integration:hotfix\n\nSetup escenario B (terminal):\n  docker run -d --name test-angelo-config -p 8093:8080 \\\n    -e ASPNETCORE_ENVIRONMENT=Production \\\n    -e AWS_REGION=us-west-2 \\\n    -e AWS_ACCESS_KEY_ID=FAKEKEYID \\\n    -e AWS_SECRET_ACCESS_KEY=FAKESECRETKEY \\\n    -e \"WebSol__Database__PromotionSecretName=arn:aws:secretsmanager:us-west-2:426985588491:secret:secret-col-satelite-api-integracion-GbwHQu\" \\\n    -e \"WebSol__Database__PromotionResultadoSecretName=arn:aws:secretsmanager:us-west-2:426985588491:secret:secret-col-satelite-api-integracion-GbwHQu\" \\\n    col-satelites-integration:hotfix\n\nSetup escenario C (post-fix, requiere .env con creds reales PROD):\n  docker run -d --name test-prod-fixed -p 8091:8080 --env-file .env.prod col-satelites-integration:hotfix",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "[A] PROD secret sin IAM — :8092 (reproduce error Jack)",
+      "description": "Imagen hotfix + PROD secret us-east-1 + creds inválidas. Esperado: health 200, negocio 500, invitados 404.",
+      "item": [
+        {
+          "name": "A-01 Health → 200 Healthy",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8092/health", "protocol": "http", "host": ["localhost"], "port": "8092", "path": ["health"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 Healthy', () => {",
+            "  pm.response.to.have.status(200);",
+            "  pm.expect(pm.response.json().status).to.eql('Healthy');",
+            "});",
+            "pm.test('version 1.0.0', () => {",
+            "  pm.expect(pm.response.json().version).to.eql('1.0.0');",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "A-02 Ejecutivos Cartera → 500 SecretsManager",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8092/api/websol/ejecutivos-cartera", "protocol": "http", "host": ["localhost"], "port": "8092", "path": ["api", "websol", "ejecutivos-cartera"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('500 error IAM', () => {",
+            "  pm.response.to.have.status(500);",
+            "  const body = pm.response.json();",
+            "  pm.expect(body).to.have.property('error');",
+            "  pm.expect(body.error).to.include('secret-col-satelite-api_integracion_prod');",
+            "});",
+            "pm.test('error menciona Secrets Manager', () => {",
+            "  pm.expect(pm.response.json().error).to.include('Secrets Manager');",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "A-03 Loteria Acumulacion → 500 SecretsManager",
+          "request": {
+            "method": "GET", "header": [],
+            "url": {
+              "raw": "http://localhost:8092/api/reportes/loteria/acumulacion?idDetalle=1153",
+              "protocol": "http", "host": ["localhost"], "port": "8092",
+              "path": ["api", "reportes", "loteria", "acumulacion"],
+              "query": [{ "key": "idDetalle", "value": "1153" }]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('500 error IAM', () => {",
+            "  pm.response.to.have.status(500);",
+            "  pm.expect(pm.response.json().error).to.include('Secrets Manager');",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "A-04 Sorteo Acumulacion → 500 SecretsManager",
+          "request": {
+            "method": "GET", "header": [],
+            "url": {
+              "raw": "http://localhost:8092/api/reportes/sorteo/acumulacion?idDetalle=1153",
+              "protocol": "http", "host": ["localhost"], "port": "8092",
+              "path": ["api", "reportes", "sorteo", "acumulacion"],
+              "query": [{ "key": "idDetalle", "value": "1153" }]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('500 error IAM', () => { pm.response.to.have.status(500); pm.expect(pm.response.json().error).to.include('Secrets Manager'); });"
+          ]}}]
+        },
+        {
+          "name": "A-05 Sorteo Resultado → 500 SecretsManager",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8092/api/reportes/sorteo/resultado", "protocol": "http", "host": ["localhost"], "port": "8092", "path": ["api", "reportes", "sorteo", "resultado"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('500 error IAM', () => { pm.response.to.have.status(500); pm.expect(pm.response.json().error).to.include('Secrets Manager'); });"
+          ]}}]
+        },
+        {
+          "name": "A-06 Loteria Resultado → 500 SecretsManager",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8092/api/reportes/loteria/resultado", "protocol": "http", "host": ["localhost"], "port": "8092", "path": ["api", "reportes", "loteria", "resultado"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('500 error IAM', () => { pm.response.to.have.status(500); pm.expect(pm.response.json().error).to.include('Secrets Manager'); });"
+          ]}}]
+        },
+        {
+          "name": "A-07 Etiquetas Invitado → 404 (feature flag OFF)",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8092/api/websol/invitados/1153/etiquetas", "protocol": "http", "host": ["localhost"], "port": "8092", "path": ["api", "websol", "invitados", "1153", "etiquetas"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('404 — endpoint deshabilitado por feature flag', () => {",
+            "  pm.response.to.have.status(404);",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "A-08 Puntos Invitado → 404 (feature flag OFF)",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8092/api/websol/invitados/1153/puntos", "protocol": "http", "host": ["localhost"], "port": "8092", "path": ["api", "websol", "invitados", "1153", "puntos"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('404 — endpoint deshabilitado por feature flag', () => {",
+            "  pm.response.to.have.status(404);",
+            "});"
+          ]}}]
+        }
+      ]
+    },
+    {
+      "name": "[B] QA secret sin IAM — :8093 (referencia config Angelo)",
+      "description": "Misma imagen hotfix pero con QA secret us-west-2 (config que Angelo usó). Sin creds válidas → mismo 500. Demuestra que Angelo funcionó porque su Task Role SÍ tenía permiso para el QA secret.",
+      "item": [
+        {
+          "name": "B-01 Health → 200 Healthy",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8093/health", "protocol": "http", "host": ["localhost"], "port": "8093", "path": ["health"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 Healthy (container inicia OK independiente de creds)', () => {",
+            "  pm.response.to.have.status(200);",
+            "  pm.expect(pm.response.json().status).to.eql('Healthy');",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "B-02 Loteria Acumulacion → 500 QA secret (mismo error distinto ARN)",
+          "request": {
+            "method": "GET", "header": [],
+            "url": {
+              "raw": "http://localhost:8093/api/reportes/loteria/acumulacion?idDetalle=1153",
+              "protocol": "http", "host": ["localhost"], "port": "8093",
+              "path": ["api", "reportes", "loteria", "acumulacion"],
+              "query": [{ "key": "idDetalle", "value": "1153" }]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('500 error IAM — QA secret', () => {",
+            "  pm.response.to.have.status(500);",
+            "  const body = pm.response.json();",
+            "  pm.expect(body.error).to.include('secret-col-satelite-api-integracion-GbwHQu');",
+            "  pm.expect(body.error).to.include('Secrets Manager');",
+            "});",
+            "pm.test('ARN es QA us-west-2 (no PROD us-east-1)', () => {",
+            "  pm.expect(pm.response.json().error).to.include('us-west-2');",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "B-03 Ejecutivos Cartera → 500 QA secret",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8093/api/websol/ejecutivos-cartera", "protocol": "http", "host": ["localhost"], "port": "8093", "path": ["api", "websol", "ejecutivos-cartera"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('500 error IAM — QA secret', () => { pm.response.to.have.status(500); pm.expect(pm.response.json().error).to.include('Secrets Manager'); });"
+          ]}}]
+        }
+      ]
+    },
+    {
+      "name": "[C] POST-FIX — Verificación PROD :8091 (requiere creds reales)",
+      "description": "Ejecutar DESPUÉS de que Angelo aplique el permiso IAM al Task Role.\n\nSetup:\n  Crear .env.prod con AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY con acceso real a secret-col-satelite-api_integracion_prod\n  docker run -d --name test-prod-fixed -p 8091:8080 --env-file .env.prod col-satelites-integration:hotfix\n\nTodos los tests deben pasar para confirmar fix exitoso.",
+      "item": [
+        {
+          "name": "C-01 Health → 200",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8091/health", "protocol": "http", "host": ["localhost"], "port": "8091", "path": ["health"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 Healthy', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('Healthy'); });"
+          ]}}]
+        },
+        {
+          "name": "C-02 Ejecutivos Cartera → 200 ✅",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8091/api/websol/ejecutivos-cartera", "protocol": "http", "host": ["localhost"], "port": "8091", "path": ["api", "websol", "ejecutivos-cartera"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 + data — IAM fix OK', () => {",
+            "  pm.response.to.have.status(200);",
+            "  const b = pm.response.json();",
+            "  pm.expect(b.success).to.be.true;",
+            "});",
+            "pm.test('sin error Secrets Manager', () => {",
+            "  pm.expect(pm.response.json()).to.not.have.property('error');",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "C-03 Loteria Acumulacion → 200 ✅",
+          "request": {
+            "method": "GET", "header": [],
+            "url": {
+              "raw": "http://localhost:8091/api/reportes/loteria/acumulacion?idDetalle=1153",
+              "protocol": "http", "host": ["localhost"], "port": "8091",
+              "path": ["api", "reportes", "loteria", "acumulacion"],
+              "query": [{ "key": "idDetalle", "value": "1153" }]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 — IAM fix OK', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().success).to.be.true; });"
+          ]}}]
+        },
+        {
+          "name": "C-04 Sorteo Acumulacion → 200 ✅",
+          "request": {
+            "method": "GET", "header": [],
+            "url": {
+              "raw": "http://localhost:8091/api/reportes/sorteo/acumulacion?idDetalle=1153",
+              "protocol": "http", "host": ["localhost"], "port": "8091",
+              "path": ["api", "reportes", "sorteo", "acumulacion"],
+              "query": [{ "key": "idDetalle", "value": "1153" }]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 — IAM fix OK', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().success).to.be.true; });"
+          ]}}]
+        },
+        {
+          "name": "C-05 Sorteo Resultado → 200 ✅",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8091/api/reportes/sorteo/resultado", "protocol": "http", "host": ["localhost"], "port": "8091", "path": ["api", "reportes", "sorteo", "resultado"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 — IAM fix OK', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().success).to.be.true; });"
+          ]}}]
+        },
+        {
+          "name": "C-06 Loteria Resultado → 200 ✅",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8091/api/reportes/loteria/resultado", "protocol": "http", "host": ["localhost"], "port": "8091", "path": ["api", "reportes", "loteria", "resultado"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 — IAM fix OK', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().success).to.be.true; });"
+          ]}}]
+        },
+        {
+          "name": "C-07 Etiquetas Invitado → 404 (feature flag sigue OFF) ✅",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8091/api/websol/invitados/1153/etiquetas", "protocol": "http", "host": ["localhost"], "port": "8091", "path": ["api", "websol", "invitados", "1153", "etiquetas"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('404 — feature flag OFF correctamente en PROD', () => {",
+            "  pm.response.to.have.status(404);",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "C-08 Puntos Invitado → 404 (feature flag sigue OFF) ✅",
+          "request": {
+            "method": "GET", "header": [],
+            "url": { "raw": "http://localhost:8091/api/websol/invitados/1153/puntos", "protocol": "http", "host": ["localhost"], "port": "8091", "path": ["api", "websol", "invitados", "1153", "puntos"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('404 — feature flag OFF correctamente en PROD', () => {",
+            "  pm.response.to.have.status(404);",
+            "});"
+          ]}}]
+        }
+      ]
+    }
+  ]
+}

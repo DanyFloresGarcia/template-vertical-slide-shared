@@ -1,0 +1,998 @@
+{
+  "info": {
+    "name": "Col Satelites QA — REST API v3",
+    "description": "# Col.Satelites.Integration — API REST v3 (QA AWS Cloud)\n\n**Fecha entrega:** 2026-04-30\n**Branch:** `feature/report-millioncity` (commit `cd1f145`)\n**Ambiente:** QA AWS Cloud (AWS-RESET)\n**Imagen:** `426985588491.dkr.ecr.us-west-2.amazonaws.com/ecr-col-satelite-api-integracion:latest` (digest `sha256:190fdd86`)\n**Task Definition:** `task-col-satelite-api_integracion:5`\n**Servidor DB:** `172.32.2.152\\RESET,1482` (cloud)\n**Infra:** API Gateway REST v1 (`2ngfmp3sye`) + stage `production` + API Key + VPC Link v2 (`mzm6pg`) + ALB privado + ECS Fargate (1 task, X86_64 LINUX)\n\n## Quick start\n\n1. Importar este JSON a Postman.\n2. Variables ya tienen valores QA — listo para correr.\n3. Empezar por `01 Health` y `02 Health Ready` para sanidad.\n4. Probar resto en orden o por casos.\n\n## Autenticación\n\nTodos los endpoints requieren header:\n\n```\nx-api-key: {{API_KEY}}\n```\n\nSin API Key → `403 Forbidden`. Ver `00 Sin API Key`.\n\n## Base URL\n\n- **API Gateway QA:** `https://2ngfmp3sye.execute-api.us-west-2.amazonaws.com/production`\n- **Custom Domain:** PENDIENTE Route53 (plataforma + seguridad). Por ahora usar URL execute-api.\n\n## Cambios v2 → v3\n\n| Cambio | Detalle |\n|--------|---------|\n| Nuevo endpoint | `08 Etiquetas Invitado` — proxy a `api-promociones-web` |\n| Fix SSL upstream | Cambiado `ext_api.acity.com.pe` → `ext-api.acity.com.pe` (cert wildcard requiere LDH, underscore inválido RFC 6125) |\n| Custom domain | Removido `BASE_CUSTOM` — DNS pendiente plataforma |\n| Variables | Agregado `ID_JUGADOR_TEST` (default `0`) |\n\n## Endpoints (8 + 1 negativo)\n\n| # | Método | Path | Descripción |\n|---|--------|------|-------------|\n| 01 | GET | `/health` | Liveness |\n| 02 | GET | `/health/ready` | Readiness + DB connectivity |\n| 03 | GET | `/api/websol/ejecutivos-cartera` | Listar ejecutivos cartera |\n| 04 | GET | `/api/reportes/loteria/acumulacion?idDetalle=...` | Acumulación lotería |\n| 05 | GET | `/api/reportes/sorteo/acumulacion?idDetalle=...` | Acumulación sorteo |\n| 06 | GET | `/api/reportes/sorteo/resultado` | Ganadores sorteo |\n| 07 | GET | `/api/reportes/loteria/resultado` | Ganadores lotería |\n| 08 | GET | `/api/websol/invitados/{id}/etiquetas` | **NUEVO** — Etiquetas promociones invitado |\n| 00 | GET | `/health` (sin API Key) | Negativo, 403 esperado |\n\n## Códigos HTTP\n\n| HTTP | Causa | Acción QA |\n|------|-------|-----------|\n| 200 | OK | Validar shape JSON contra schema |\n| 400 | Validación fallida | Mensaje en `{ error: \"...\" }` |\n| 403 | API Key faltante/inválida | Verificar header `x-api-key` |\n| 404 | Route constraint no matchea (ej `id` no entero) | Body vacío |\n| 499 | Cliente canceló (timeout) | Reintentar |\n| 500 | Error interno (DB, código) | Reportar bug + correlation ID |\n| 502 | Upstream falla (etiquetas-invitado) | Mensaje genérico — URL upstream NO leak |\n\n## Soporte\n\n- **Owner:** Jack Aguilar (jaaguilar@acity.com.pe)\n\n## Documentación complementaria\n\n- Spec etiquetas: `docs/specs/etiquetas-invitado/spec-etiquetas-invitado.md`\n- Plan entrega QA: `docs/specs/etiquetas-invitado/plan-entrega-qa.md`\n- Estado deploy AWS: `docs/specs/deploy/estado-deploy-aws.md`\n- Endpoints REST API QA: `docs/specs/deploy/endpoints-rest-api-qa.md`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "BASE",
+      "value": "https://2ngfmp3sye.execute-api.us-west-2.amazonaws.com/production",
+      "type": "string",
+      "description": "API Gateway QA execute-api URL. Custom domain pendiente Route53."
+    },
+    {
+      "key": "API_KEY",
+      "value": "zE5bzul1Du70hty7ZlJVX15Sa3EJBBGh8YPco7Im",
+      "type": "string",
+      "description": "API Key Usage Plan. Header: x-api-key."
+    },
+    {
+      "key": "ID_JUGADOR_TEST",
+      "value": "0",
+      "type": "string",
+      "description": "ID jugador para pruebas etiquetas-invitado. id=0 retorna data demo upstream."
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Health",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{API_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{BASE}}/health",
+          "host": [
+            "{{BASE}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "## Liveness check\n\nNo accede DB. Usado por ALB target group health check.\n\n### Parámetros\nNinguno.\n\n### Response 200\n```json\n{\n  \"status\": \"Healthy\",\n  \"timestamp\": \"2026-04-30T17:53:52.0000000Z\",\n  \"version\": \"1.0.0\",\n  \"service\": \"Col.Satelites.Integration\",\n  \"details\": null\n}\n```"
+      },
+      "response": [
+        {
+          "name": "200 Healthy",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/health"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": \"Healthy\",\n  \"timestamp\": \"2026-04-30T17:53:52.0000000Z\",\n  \"version\": \"1.0.0\",\n  \"service\": \"Col.Satelites.Integration\",\n  \"details\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "02 Health Ready",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{API_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{BASE}}/health/ready",
+          "host": [
+            "{{BASE}}"
+          ],
+          "path": [
+            "health",
+            "ready"
+          ]
+        },
+        "description": "## Readiness check\n\nConfirma DB connectivity y providers cargados.\n\n### Parámetros\nNinguno.\n\n### Response 200\n```json\n{\n  \"status\": \"Ready\",\n  \"timestamp\": \"2026-04-30T17:53:52.0000000Z\",\n  \"version\": \"1.0.0\",\n  \"service\": \"Col.Satelites.Integration\",\n  \"details\": {\n    \"database\": \"Connected\",\n    \"providers\": \"Loaded\"\n  }\n}\n```\n\n> Nota QA: si primer request da 500 (cold start SQL pool), reintentar — pool warm <2s después."
+      },
+      "response": [
+        {
+          "name": "200 Ready",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/health/ready"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": \"Ready\",\n  \"timestamp\": \"2026-04-30T17:53:52.0000000Z\",\n  \"version\": \"1.0.0\",\n  \"service\": \"Col.Satelites.Integration\",\n  \"details\": {\n    \"database\": \"Connected\",\n    \"providers\": \"Loaded\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "03 Ejecutivos Cartera",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{API_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{BASE}}/api/websol/ejecutivos-cartera",
+          "host": [
+            "{{BASE}}"
+          ],
+          "path": [
+            "api",
+            "websol",
+            "ejecutivos-cartera"
+          ]
+        },
+        "description": "## Listar ejecutivos de cartera\n\nLista ejecutivos activos con `codigo_ejecutivo IS NOT NULL`, ordenados por nombre ASC.\n\n### Origen\n- **BD:** `bd_promocion_ejecucion`\n- **SP:** `sch_colsat.usp_listar_ejecutivos_cartera`\n- **Tabla:** `sch_colsat.tt_invt_invitado_cartera` (filtro `flg_persistente = 1`)\n\n### Parámetros\nNinguno.\n\n### Response 200\n```json\n{\n  \"data\": [\n    {\n      \"codigoEjecutivo\": 24,\n      \"nombreEjecutivo\": \"JUAN MANUEL CONDORI HERBERT\"\n    }\n  ],\n  \"success\": true,\n  \"message\": null\n}\n```\n\n### Schema\n- `codigoEjecutivo` (int): ID interno del ejecutivo\n- `nombreEjecutivo` (string): Nombre completo del ejecutivo\n\n### Estado QA cloud (2026-04-30)\n✓ 200 OK post-GRANT EXECUTE."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE}}/api/websol/ejecutivos-cartera"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": [\n    {\"codigoEjecutivo\": 24, \"nombreEjecutivo\": \"JUAN MANUEL CONDORI HERBERT\"},\n    {\"codigoEjecutivo\": 25, \"nombreEjecutivo\": \"MARIA ELENA GUTIERREZ\"}\n  ],\n  \"success\": true,\n  \"message\": null\n}"
+        },
+        {
+          "name": "500 Permisos faltantes",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE}}/api/websol/ejecutivos-cartera"
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": \"The EXECUTE permission was denied on the object 'usp_listar_ejecutivos_cartera', database 'bd_promocion_ejecucion', schema 'sch_colsat'.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "04 Loteria Acumulacion",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{API_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{BASE}}/api/reportes/loteria/acumulacion?idDetalle=1153",
+          "host": [
+            "{{BASE}}"
+          ],
+          "path": [
+            "api",
+            "reportes",
+            "loteria",
+            "acumulacion"
+          ],
+          "query": [
+            {
+              "key": "idDetalle",
+              "value": "1153",
+              "description": "REQUERIDO. ID id_segmento_promocion_detalle. Ej: 1153 (Ene 2026), 1158 (Feb), 1163 (Mar), 1169 (Abr), 1174 (May)"
+            },
+            {
+              "key": "tarjeta",
+              "value": "",
+              "description": "Opcional. Tarjeta exacta (ej: 80065346)",
+              "disabled": true
+            },
+            {
+              "key": "documento",
+              "value": "",
+              "description": "Opcional. Documento exacto",
+              "disabled": true
+            },
+            {
+              "key": "nombres",
+              "value": "",
+              "description": "Opcional. LIKE '%valor%'",
+              "disabled": true
+            },
+            {
+              "key": "ejecutivo",
+              "value": "-1",
+              "description": "Opcional. -1=todos (default), 0=sin ejecutivo, otro=filtrar",
+              "disabled": true
+            }
+          ]
+        },
+        "description": "## Acumulación Lotería MillonCity\n\nRanking de acumulación de tickets/cartillas para lotería MillonCity. **TOP 1000** ordenado por `FechaInicio ASC, FaltanPuntos DESC`.\n\n### Origen\n- **BD:** `bd_promocion_ejecucion`\n- **SP:** `sch_colsat.usp_reporte_loteria_acumulacion`\n- **Params fijos (no expuestos):** `@IdPromocion='42,43'`, `@IdSegmento='41,42'`, `@TieneOpciones=-1`\n\n### Parámetros\n| Param | Tipo | Req | Default | Descripción |\n|-------|------|:---:|---------|-------------|\n| `idDetalle` | int | ✓ | — | ID `id_segmento_promocion_detalle` |\n| `tarjeta` | string | | — | Tarjeta exacta |\n| `documento` | string | | — | Documento exacto |\n| `nombres` | string | | — | LIKE `'%valor%'` |\n| `ejecutivo` | int | | -1 | -1=todos, 0=sin ejecutivo, otro=filtrar |\n\n### Response 200\n```json\n{\n  \"data\": [\n    {\n      \"posicion\": 0,\n      \"tarjeta\": \"70000999\",\n      \"documento\": \"43309842\",\n      \"alias\": \"Rasivoj\",\n      \"nombres\": \"JORGE LUIS HUAMAN\",\n      \"puntos\": 1,\n      \"faltanPuntos\": 0,\n      \"premio\": 0,\n      \"fechaInicio\": \"2026-01-02T23:00:00\",\n      \"idJugadorOrigen\": 1567,\n      \"idEjecutivo\": 24,\n      \"nombreEjecutivo\": \"JUAN MANUEL CONDORI HERBERT\"\n    }\n  ],\n  \"success\": true,\n  \"message\": null\n}\n```\n\n### Response 400\n```json\n{ \"error\": \"El parámetro 'idDetalle' es requerido.\" }\n```\n\n### Migrado desde\nWebSol PHP: `PromocionMillonCityLoteria.php` → conexión `appprod_ejecucion`."
+      },
+      "response": [
+        {
+          "name": "200 OK con datos",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE}}/api/reportes/loteria/acumulacion?idDetalle=1153"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": [\n    {\n      \"posicion\": 0,\n      \"tarjeta\": \"70000999\",\n      \"documento\": \"43309842\",\n      \"alias\": \"Rasivoj\",\n      \"nombres\": \"JORGE LUIS HUAMAN\",\n      \"puntos\": 1,\n      \"faltanPuntos\": 0,\n      \"premio\": 0,\n      \"fechaInicio\": \"2026-01-02T23:00:00\",\n      \"idJugadorOrigen\": 1567,\n      \"idEjecutivo\": 24,\n      \"nombreEjecutivo\": \"JUAN MANUEL CONDORI HERBERT\"\n    }\n  ],\n  \"success\": true,\n  \"message\": null\n}"
+        },
+        {
+          "name": "400 idDetalle requerido",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE}}/api/reportes/loteria/acumulacion"
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{ \"error\": \"El parámetro 'idDetalle' es requerido.\" }"
+        }
+      ]
+    },
+    {
+      "name": "05 Sorteo Acumulacion",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{API_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{BASE}}/api/reportes/sorteo/acumulacion?idDetalle=1150",
+          "host": [
+            "{{BASE}}"
+          ],
+          "path": [
+            "api",
+            "reportes",
+            "sorteo",
+            "acumulacion"
+          ],
+          "query": [
+            {
+              "key": "idDetalle",
+              "value": "1150",
+              "description": "REQUERIDO. ID id_segmento_promocion_detalle. Ej: 1150-1173"
+            },
+            {
+              "key": "tarjeta",
+              "value": "",
+              "description": "Opcional",
+              "disabled": true
+            },
+            {
+              "key": "documento",
+              "value": "",
+              "description": "Opcional",
+              "disabled": true
+            },
+            {
+              "key": "nombres",
+              "value": "",
+              "description": "Opcional. LIKE '%valor%'",
+              "disabled": true
+            },
+            {
+              "key": "tieneOpciones",
+              "value": "2",
+              "description": "1=Todos, 2=Con opciones (default), 3=Sin opciones",
+              "disabled": true
+            },
+            {
+              "key": "ejecutivo",
+              "value": "-1",
+              "description": "-1=todos (default), 0=sin ejecutivo, otro=filtrar",
+              "disabled": true
+            }
+          ]
+        },
+        "description": "## Acumulación Sorteo MillonCity\n\nRanking de acumulación de opciones/puntos para sorteo MillonCity. TOP varía: 1000 (tipo 1), 150 (tipo 2), sin límite (tipo 3).\n\n### Origen\n- **BD:** `bd_promocion_ejecucion`\n- **SP:** `sch_colsat.usp_reporte_torneo_ranking`\n- **Params fijos:** `@IdPromocion=41`, `@IdSegmento=40`\n\n### Parámetros\n| Param | Tipo | Req | Default | Descripción |\n|-------|------|:---:|---------|-------------|\n| `idDetalle` | int | ✓ | — | ID segmento. Ej: 1150-1173 |\n| `tarjeta` | string | | — | Tarjeta exacta |\n| `documento` | string | | — | Documento exacto |\n| `nombres` | string | | — | LIKE `'%valor%'` |\n| `tieneOpciones` | int | | 2 | 1=Todos, 2=Con opciones, 3=Sin opciones |\n| `ejecutivo` | int | | -1 | -1=todos, 0=sin ejecutivo, otro=filtrar |\n\n### Response 200\nMismo shape que `04 Loteria Acumulacion`.\n\n### Migrado desde\nWebSol PHP: `PromocionMillonCitySorteo.php` → conexión `appqa_ejecucion`."
+      },
+      "response": [
+        {
+          "name": "200 OK con datos",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE}}/api/reportes/sorteo/acumulacion?idDetalle=1150"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": [\n    {\n      \"posicion\": 1,\n      \"tarjeta\": \"80065346\",\n      \"documento\": \"12345678\",\n      \"alias\": \"PlayerX\",\n      \"nombres\": \"JOSE LUIS PEREZ\",\n      \"puntos\": 150,\n      \"faltanPuntos\": 0,\n      \"premio\": 0,\n      \"fechaInicio\": \"2026-04-15T00:00:00\",\n      \"idJugadorOrigen\": 9876,\n      \"idEjecutivo\": 24,\n      \"nombreEjecutivo\": \"JUAN MANUEL CONDORI HERBERT\"\n    }\n  ],\n  \"success\": true,\n  \"message\": null\n}"
+        },
+        {
+          "name": "200 OK data vacía",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE}}/api/reportes/sorteo/acumulacion?idDetalle=1"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": [],\n  \"success\": true,\n  \"message\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "06 Sorteo Resultado",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{API_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{BASE}}/api/reportes/sorteo/resultado",
+          "host": [
+            "{{BASE}}"
+          ],
+          "path": [
+            "api",
+            "reportes",
+            "sorteo",
+            "resultado"
+          ],
+          "query": [
+            {
+              "key": "idDetalle",
+              "value": "-1",
+              "description": "Opcional. -1=todos los sorteos (default)",
+              "disabled": true
+            },
+            {
+              "key": "tarjeta",
+              "value": "",
+              "description": "Opcional. Tarjeta exacta",
+              "disabled": true
+            },
+            {
+              "key": "nombres",
+              "value": "",
+              "description": "Opcional. LIKE '%valor%'",
+              "disabled": true
+            },
+            {
+              "key": "ejecutivo",
+              "value": "-1",
+              "description": "Opcional. -1=todos (default), 0=sin ejecutivo",
+              "disabled": true
+            }
+          ]
+        },
+        "description": "## Ganadores Sorteo MillonCity\n\nLista ganadores del sorteo MillonCity con premios asignados.\n\n### Origen\n- **BD:** `bd_promocion_resultado`\n- **SP:** `sch_colsat.usp_reporte_promociones_mixtas_resultado`\n- **Params fijos:** `@IdPromocion='41'`, `@IdSegmento='40'`\n- SP compartido con endpoint `07 Loteria Resultado` (cambian solo `IdPromocion`/`IdSegmento`)\n\n### Parámetros (todos opcionales)\n| Param | Tipo | Default | Descripción |\n|-------|------|---------|-------------|\n| `idDetalle` | int | -1 | -1=todos los sorteos |\n| `tarjeta` | string | — | Tarjeta exacta |\n| `nombres` | string | — | LIKE `'%valor%'` |\n| `ejecutivo` | int | -1 | -1=todos, 0=sin ejecutivo |\n\n### Response 200\n```json\n{\n  \"data\": [\n    {\n      \"posicion\": 1,\n      \"bloque\": \"RANKING DIAMANTE\",\n      \"puesto\": \"1\",\n      \"cuenta\": \"80065346\",\n      \"idJugadorOrigen\": 12345,\n      \"alias\": \"Player1\",\n      \"nombres\": \"JOSE PEREZ\",\n      \"premio\": 5000.00,\n      \"monedaPremio\": \"PEN\",\n      \"fechaSorteo\": \"15-04-2026\",\n      \"nombreEjecutivo\": \"JUAN CONDORI\"\n    }\n  ],\n  \"success\": true,\n  \"message\": null\n}\n```\n\n### Estado QA cloud (2026-04-30)\n✓ 200 OK post-GRANTs SELECT (cfg_proyeccion_etapa, trx_ganador, trx_resultado_ejecucion_segmento).\n\n### Migrado desde\nWebSol PHP: `PromocionMillonCitySorteoResultado.php` → conexión `appqa_resultado`."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE}}/api/reportes/sorteo/resultado"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": [\n    {\n      \"posicion\": 1,\n      \"bloque\": \"RANKING DIAMANTE\",\n      \"puesto\": \"1\",\n      \"cuenta\": \"80065346\",\n      \"idJugadorOrigen\": 12345,\n      \"alias\": \"Player1\",\n      \"nombres\": \"JOSE PEREZ\",\n      \"premio\": 5000.00,\n      \"monedaPremio\": \"PEN\",\n      \"fechaSorteo\": \"15-04-2026\",\n      \"nombreEjecutivo\": \"JUAN CONDORI\"\n    }\n  ],\n  \"success\": true,\n  \"message\": null\n}"
+        },
+        {
+          "name": "500 Permisos faltantes",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE}}/api/reportes/sorteo/resultado"
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": \"The SELECT permission was denied on the object 'cfg_proyeccion_etapa', database 'bd_promocion_ejecucion', schema 'sch_proyeccion'.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "07 Loteria Resultado",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{API_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{BASE}}/api/reportes/loteria/resultado",
+          "host": [
+            "{{BASE}}"
+          ],
+          "path": [
+            "api",
+            "reportes",
+            "loteria",
+            "resultado"
+          ],
+          "query": [
+            {
+              "key": "idDetalle",
+              "value": "-1",
+              "description": "Opcional. -1=todas las loterías (default)",
+              "disabled": true
+            },
+            {
+              "key": "tarjeta",
+              "value": "",
+              "description": "Opcional. Tarjeta exacta",
+              "disabled": true
+            },
+            {
+              "key": "nombres",
+              "value": "",
+              "description": "Opcional. LIKE '%valor%'",
+              "disabled": true
+            },
+            {
+              "key": "ejecutivo",
+              "value": "-1",
+              "description": "Opcional. -1=todos (default), 0=sin ejecutivo",
+              "disabled": true
+            }
+          ]
+        },
+        "description": "## Ganadores Lotería MillonCity\n\nLista ganadores de la lotería MillonCity con premios asignados.\n\n### Origen\n- **BD:** `bd_promocion_resultado`\n- **SP:** `sch_colsat.usp_reporte_promociones_mixtas_resultado`\n- **Params fijos:** `@IdPromocion='42,43'`, `@IdSegmento='41,42'`\n- Mismo SP que `06 Sorteo Resultado`\n\n### Parámetros\nMismos que `06 Sorteo Resultado`.\n\n### Response 200\nMismo shape que `06 Sorteo Resultado`.\n\n### Estado QA cloud (2026-04-30)\n✓ 200 OK post-GRANTs SELECT (mismos que `06`).\n\n### Migrado desde\nWebSol PHP: `PromocionMillonCityLoteriaResultado.php` → conexión `appqa_resultado`."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE}}/api/reportes/loteria/resultado"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": [\n    {\n      \"posicion\": 1,\n      \"bloque\": \"LOTERIA ABRIL\",\n      \"puesto\": \"\",\n      \"cuenta\": \"70000999\",\n      \"idJugadorOrigen\": 1567,\n      \"alias\": \"Rasivoj\",\n      \"nombres\": \"JORGE LUIS HUAMAN\",\n      \"premio\": 1000.00,\n      \"monedaPremio\": \"PEN\",\n      \"fechaSorteo\": \"15-04-2026\",\n      \"nombreEjecutivo\": \"JUAN CONDORI\"\n    }\n  ],\n  \"success\": true,\n  \"message\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "08 Etiquetas Invitado (NUEVO)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{API_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{BASE}}/api/websol/invitados/{{ID_JUGADOR_TEST}}/etiquetas",
+          "host": [
+            "{{BASE}}"
+          ],
+          "path": [
+            "api",
+            "websol",
+            "invitados",
+            "{{ID_JUGADOR_TEST}}",
+            "etiquetas"
+          ]
+        },
+        "description": "## Etiquetas Promociones de Invitado (proxy upstream)\n\nObtiene etiquetas de promociones MillonCity para un invitado específico. Endpoint **proxy** a API upstream `api-promociones-web`.\n\n### Origen\n- **Upstream:** `https://ext-api.acity.com.pe/api-promociones-web/api/v1/invitados/{id}/etiquetas`\n- **Resilience:** retry 1x, timeout 5s (Microsoft.Extensions.Http.Resilience)\n- **NO accede DB** — solo HTTP proxy\n\n### Path Variable\n| Param | Tipo | Req | Constraint | Descripción |\n|-------|------|:---:|------------|-------------|\n| `id` | int | ✓ | `>= 0` (route constraint `int` + handler validation) | ID invitado/jugador unificado |\n\nVar Postman: `{{ID_JUGADOR_TEST}}` (default `0` — retorna data demo upstream).\n\n### Response 200\n```json\n{\n  \"data\": {\n    \"idJugadorUnificado\": 0,\n    \"etiquetasPromociones\": [\n      {\n        \"idPromocion\": 36,\n        \"idEjecucionSegmento\": 1178,\n        \"idParticipante\": 226013409,\n        \"tipoEtiqueta\": \"Último Final\",\n        \"etiqueta\": \"VALE LA PENA JUGAR 14/02 (07/02 - 14/02)\",\n        \"etiquetaHtml\": \"<div class=\\\"div_conteneador\\\">...</div>\",\n        \"nombrePromocion\": null\n      }\n    ]\n  },\n  \"success\": true,\n  \"message\": null\n}\n```\n\n> Nota: upstream envía `etiquetaHTML` (HTML mayúscula). API mapea a `etiquetaHtml` camelCase. **Si QA ve `etiquetaHTML` en response → bug parsing**, reportar.\n\n### Schema response\n- `idJugadorUnificado` (int)\n- `etiquetasPromociones` (array) — vacío si invitado sin promociones activas\n  - `idPromocion` (int)\n  - `idEjecucionSegmento` (int)\n  - `idParticipante` (int)\n  - `tipoEtiqueta` (string)\n  - `etiqueta` (string)\n  - `etiquetaHtml` (string) — HTML pre-renderizado\n  - `nombrePromocion` (string?, nullable)\n\n### Casos QA esperados\n\n| ID input | HTTP | Body |\n|----------|------|------|\n| `0` | 200 | data demo upstream |\n| `99999999` (inexistente) | 200 | `etiquetasPromociones: []` (upstream no devuelve 4xx) |\n| `-1` | 400 | `{ error: \"El parámetro 'id' debe ser mayor o igual a 0.\" }` |\n| `abc` (no int) | 404 | body vacío (route constraint `{id:int}`) |\n| sin API Key | 403 | `{ message: \"Forbidden\" }` |\n\n### Resiliencia (Polly via standard handler)\n- Timeout 5s por intento\n- Retry 1x ante 5xx upstream o connection failure\n- Si upstream falla persistente → 502 con mensaje genérico (URL upstream **NO leak** al cliente)\n\n### Estado QA cloud (2026-04-30)\n✓ 200 OK post-fix `ext_api → ext-api` (cert wildcard SSL).\n\n### Migrado desde\nNuevo en v3 — sin equivalente PHP previo (consumo directo upstream desde frontend antes)."
+      },
+      "response": [
+        {
+          "name": "200 OK con etiquetas",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/api/websol/invitados/0/etiquetas"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": {\n    \"idJugadorUnificado\": 0,\n    \"etiquetasPromociones\": [\n      {\n        \"idPromocion\": 36,\n        \"idEjecucionSegmento\": 1178,\n        \"idParticipante\": 226013409,\n        \"tipoEtiqueta\": \"Último Final\",\n        \"etiqueta\": \"VALE LA PENA JUGAR 14/02 (07/02 - 14/02)\",\n        \"etiquetaHtml\": \"<div class=\\\"div_conteneador\\\"><p>VALE LA PENA JUGAR 14/02</p></div>\",\n        \"nombrePromocion\": null\n      }\n    ]\n  },\n  \"success\": true,\n  \"message\": null\n}"
+        },
+        {
+          "name": "200 OK lista vacía (id inexistente)",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/api/websol/invitados/99999999/etiquetas"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": {\n    \"idJugadorUnificado\": 99999999,\n    \"etiquetasPromociones\": []\n  },\n  \"success\": true,\n  \"message\": null\n}"
+        },
+        {
+          "name": "400 id negativo",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/api/websol/invitados/-1/etiquetas"
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{ \"error\": \"El parámetro 'id' debe ser mayor o igual a 0.\", \"detail\": null }"
+        },
+        {
+          "name": "404 id no entero (route constraint)",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/api/websol/invitados/abc/etiquetas"
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [],
+          "body": ""
+        },
+        {
+          "name": "502 Upstream falla",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/api/websol/invitados/0/etiquetas"
+            }
+          },
+          "status": "Bad Gateway",
+          "code": 502,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{ \"error\": \"Servicio upstream no disponible\", \"detail\": null }"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Test runner-friendly: detecta si ID es válido (>=0 y entero) o no",
+              "const idRaw = pm.collectionVariables.get('ID_JUGADOR_TEST');",
+              "const idNum = parseInt(idRaw, 10);",
+              "const isValidInt = !isNaN(idNum) && String(idNum) === String(idRaw);",
+              "const isNonNeg = isValidInt && idNum >= 0;",
+              "",
+              "if (isNonNeg) {",
+              "    pm.test('Status 200 (id válido)', () => pm.response.to.have.status(200));",
+              "    pm.test('Body envelope shape', () => {",
+              "        const j = pm.response.json();",
+              "        pm.expect(j).to.have.property('success', true);",
+              "        pm.expect(j).to.have.property('data');",
+              "        pm.expect(j.data).to.have.property('idJugadorUnificado');",
+              "        pm.expect(j.data).to.have.property('etiquetasPromociones').that.is.an('array');",
+              "    });",
+              "    pm.test('idJugadorUnificado coincide con input', () => {",
+              "        pm.expect(pm.response.json().data.idJugadorUnificado).to.eql(idNum);",
+              "    });",
+              "} else if (isValidInt && idNum < 0) {",
+              "    pm.test('Status 400 (id negativo)', () => pm.response.to.have.status(400));",
+              "    pm.test('Mensaje validación correcto', () => {",
+              "        pm.expect(pm.response.json().error).to.include('mayor o igual a 0');",
+              "    });",
+              "} else {",
+              "    pm.test('Status 404 (id no entero)', () => pm.response.to.have.status(404));",
+              "}",
+              "",
+              "pm.test('etiquetaHtml camelCase (no etiquetaHTML mayúsculas)', () => {",
+              "    pm.expect(pm.response.text()).to.not.include('etiquetaHTML');",
+              "});",
+              "",
+              "pm.test('No leak URL upstream interna', () => {",
+              "    pm.expect(pm.response.text()).to.not.include('ext-api.acity.com.pe');",
+              "});",
+              "",
+              "pm.test('No leak stack trace', () => {",
+              "    pm.expect(pm.response.text()).to.not.match(/at System\\.|Exception:/);",
+              "});",
+              "",
+              "pm.test('Tiempo respuesta < 5s (timeout upstream)', () => {",
+              "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});",
+              "",
+              "pm.test('X-Correlation-Id presente', () => {",
+              "    pm.expect(pm.response.headers.get('X-Correlation-Id')).to.not.be.null;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Puntos Invitado (NUEVO)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{API_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{BASE}}/api/websol/invitados/{{ID_JUGADOR_TEST}}/puntos",
+          "host": [
+            "{{BASE}}"
+          ],
+          "path": [
+            "api",
+            "websol",
+            "invitados",
+            "{{ID_JUGADOR_TEST}}",
+            "puntos"
+          ]
+        },
+        "description": "## Puntos por Invitado (proxy upstream)\n\nRetorna **todo el histórico** de puntos físicos del invitado. Endpoint **proxy** a AWS API Gateway upstream `staging/points`. Sin parámetros de fecha — upstream retorna todas las fechas con registros.\n\nFrontend hace match por fecha con puntos online de otro origen y reemplaza valores cuando coinciden.\n\n### Origen\n- **Upstream:** `https://hv3kw5fpq3.execute-api.us-west-2.amazonaws.com/staging/points?playerId={id}`\n- **Auth upstream:** `x-api-key` header (secreto, nunca expuesto al cliente)\n- **Resilience:** retry 1x, timeout 5s (Microsoft.Extensions.Http.Resilience)\n- **NO accede DB** — solo HTTP proxy\n\n### Path Variable\n| Param | Tipo | Req | Constraint | Descripción |\n|-------|------|:---:|------------|-------------|\n| `id` | int | ✓ | `>= 0` (route constraint `int` + handler validation) | ID invitado/jugador unificado |\n\nVar Postman: `{{ID_JUGADOR_TEST}}` (usar jugador con puntos para validar detallesPuntos).\n\n### Response 200\n```json\n{\n  \"data\": {\n    \"idJugador\": 518356,\n    \"totalPuntos\": 1298.43,\n    \"detallesPuntos\": [\n      { \"fecha\": \"2026-02-15\", \"totalPuntos\": 450.00 },\n      { \"fecha\": \"2026-03-01\", \"totalPuntos\": 848.43 }\n    ]\n  },\n  \"success\": true,\n  \"message\": null\n}\n```\n\n### Shape detallesPuntos[i] confirmada (Maycol 2026-05-04)\n- `fecha` (string?, formato `yyyy-MM-dd` — mapeado desde upstream `date`)\n- `totalPuntos` (decimal?, nullable defensivo)\n\n### Casos QA esperados\n\n| ID input | HTTP | Body |\n|----------|------|------|\n| jugador con puntos | 200 | `detallesPuntos: [...]`, `totalPuntos > 0` |\n| jugador sin puntos | 200 | `detallesPuntos: []`, `totalPuntos: 0` |\n| `-1` | 400 | `{ error: \"El parámetro 'id' debe ser mayor o igual a 0.\" }` |\n| `abc` (no int) | 404 | body vacío (route constraint `{id:int}`) |\n| upstream error interno | 502 | `{ error: \"Servicio upstream no disponible\", detail: null }` |\n| sin API Key | 403 | `{ message: \"Forbidden\" }` |\n\n> **Nota QA staging (2026-05-06):** Upstream retorna `{\"success\":false,\"error\":\"Error interno del servidor\"}` para todos los jugadores — API mapea correctamente a 502. Confirmar con Maycol estado staging antes de QA cloud.\n\n### Resiliencia (Polly via standard handler)\n- Timeout 5s por intento\n- Retry 1x ante 5xx upstream o connection failure\n- Si upstream falla persistente → 502 (URL upstream y ApiKey **NO leak** al cliente)\n\n### Nuevo en v3\nSin equivalente previo."
+      },
+      "response": [
+        {
+          "name": "200 OK con puntos",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/api/websol/invitados/518356/puntos"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\"data\": {\"idJugador\": 518356, \"totalPuntos\": 1298.43, \"detallesPuntos\": [{\"fecha\": \"2026-02-15\", \"totalPuntos\": 450.0}, {\"fecha\": \"2026-03-01\", \"totalPuntos\": 848.43}]}, \"success\": true, \"message\": null}"
+        },
+        {
+          "name": "200 OK lista vacía (jugador sin puntos)",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/api/websol/invitados/99999999/puntos"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\"data\": {\"idJugador\": 99999999, \"totalPuntos\": 0, \"detallesPuntos\": []}, \"success\": true, \"message\": null}"
+        },
+        {
+          "name": "400 id negativo",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/api/websol/invitados/-1/puntos"
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{ \"error\": \"El parámetro 'id' debe ser mayor o igual a 0.\", \"detail\": null }"
+        },
+        {
+          "name": "404 id no entero (route constraint)",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/api/websol/invitados/abc/puntos"
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [],
+          "body": ""
+        },
+        {
+          "name": "502 Upstream falla",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{API_KEY}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE}}/api/websol/invitados/518356/puntos"
+            }
+          },
+          "status": "Bad Gateway",
+          "code": 502,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{ \"error\": \"Servicio upstream no disponible\", \"detail\": null }"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Test runner-friendly: detecta si ID es válido (>=0 y entero) o no",
+              "const idRaw = pm.collectionVariables.get('ID_JUGADOR_TEST');",
+              "const idNum = parseInt(idRaw, 10);",
+              "const isValidInt = !isNaN(idNum) && String(idNum) === String(idRaw);",
+              "const isNonNeg = isValidInt && idNum >= 0;",
+              "",
+              "if (isNonNeg) {",
+              "    pm.test('Status 200 (id válido)', () => pm.response.to.have.status(200));",
+              "    pm.test('Body envelope shape', () => {",
+              "        const j = pm.response.json();",
+              "        pm.expect(j).to.have.property('success', true);",
+              "        pm.expect(j).to.have.property('data');",
+              "        pm.expect(j.data).to.have.property('idJugador');",
+              "        pm.expect(j.data).to.have.property('totalPuntos').that.is.a('number');",
+              "        pm.expect(j.data).to.have.property('detallesPuntos').that.is.an('array');",
+              "    });",
+              "    pm.test('idJugador coincide con input', () => {",
+              "        pm.expect(pm.response.json().data.idJugador).to.eql(idNum);",
+              "    });",
+              "    pm.test('detallesPuntos items tienen fecha y totalPuntos', () => {",
+              "        const items = pm.response.json().data.detallesPuntos;",
+              "        if (items.length > 0) {",
+              "            pm.expect(items[0]).to.have.property('fecha');",
+              "            pm.expect(items[0]).to.have.property('totalPuntos');",
+              "        }",
+              "    });",
+              "    pm.test('totalPuntos >= 0', () => {",
+              "        pm.expect(pm.response.json().data.totalPuntos).to.be.at.least(0);",
+              "    });",
+              "} else if (isValidInt && idNum < 0) {",
+              "    pm.test('Status 400 (id negativo)', () => pm.response.to.have.status(400));",
+              "    pm.test('Mensaje validación correcto', () => {",
+              "        pm.expect(pm.response.json().error).to.include('mayor o igual a 0');",
+              "    });",
+              "} else {",
+              "    pm.test('Status 404 (id no entero)', () => pm.response.to.have.status(404));",
+              "}",
+              "",
+              "pm.test('No leak URL upstream interna', () => {",
+              "    pm.expect(pm.response.text()).to.not.include('hv3kw5fpq3');",
+              "});",
+              "",
+              "pm.test('No leak ApiKey upstream', () => {",
+              "    pm.expect(pm.response.text()).to.not.include('iOqlg');",
+              "});",
+              "",
+              "pm.test('No leak stack trace', () => {",
+              "    pm.expect(pm.response.text()).to.not.match(/at System\\.|Exception:/);",
+              "});",
+              "",
+              "pm.test('Tiempo respuesta < 6s (timeout + retry)', () => {",
+              "    pm.expect(pm.response.responseTime).to.be.below(6000);",
+              "});",
+              "",
+              "pm.test('X-Correlation-Id presente', () => {",
+              "    pm.expect(pm.response.headers.get('X-Correlation-Id')).to.not.be.null;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "00 Sin API Key (debe dar 403)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{BASE}}/health",
+          "host": [
+            "{{BASE}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "## Test negativo — sin API Key\n\nValida que API Gateway exige API Key. Sin header `x-api-key` → 403 Forbidden.\n\n### Response 403\n```json\n{ \"message\": \"Forbidden\" }\n```"
+      },
+      "response": [
+        {
+          "name": "403 Forbidden",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE}}/health"
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{ \"message\": \"Forbidden\" }"
+        }
+      ]
+    }
+  ]
+}

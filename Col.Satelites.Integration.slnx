@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Api/Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/CRMAtlanticCloud/CRMAtlanticCloud.csproj" />
+    <Project Path="src/Modules/WebSol/WebSol.csproj" />
+  </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/Shared.Abstractions/Shared.Abstractions.csproj" />
+    <Project Path="src/Shared/Shared.Common/Shared.Common.csproj" />
+    <Project Path="src/Shared/Shared.Providers.Sql/Shared.Providers.Sql.csproj" />
+    <Project Path="src/Shared/Shared.Providers.Firestore/Shared.Providers.Firestore.csproj" />
+    <Project Path="src/Shared/Shared.Providers.Crypto/Shared.Providers.Crypto.csproj" />
+    <Project Path="src/Shared/Shared.Providers.DynamoDB/Shared.Providers.DynamoDB.csproj" />
+    <Project Path="src/Shared/Shared.Providers.S3/Shared.Providers.S3.csproj" />
+    <Project Path="src/Shared/Shared.Providers.Secrets/Shared.Providers.Secrets.csproj" />
+    <Project Path="src/Shared/Shared.Providers.SQS/Shared.Providers.SQS.csproj" />
+  </Folder>
+  <Folder Name="/src/Workers/">
+    <Project Path="src/Workers/ETL.Lambda/InsertExecutive/InsertExecutive.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shared.IntegrationTests/Shared.IntegrationTests.csproj" />
+    <Project Path="tests/WebSol.UnitTests/WebSol.UnitTests.csproj" />
+  </Folder>
+</Solution>

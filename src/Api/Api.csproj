@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>609edd28-d028-4ebc-b873-1c938e81dfac</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Modules\WebSol\WebSol.csproj" />
+    <ProjectReference Include="..\Modules\CRMAtlanticCloud\CRMAtlanticCloud.csproj" />
+    <ProjectReference Include="..\Shared\Shared.Abstractions\Shared.Abstractions.csproj" />
+    <ProjectReference Include="..\Shared\Shared.Providers.Firestore\Shared.Providers.Firestore.csproj" />
+    <ProjectReference Include="..\Shared\Shared.Providers.Sql\Shared.Providers.Sql.csproj" />
+    <ProjectReference Include="..\Shared\Shared.Providers.Secrets\Shared.Providers.Secrets.csproj" />
+    <ProjectReference Include="..\Shared\Shared.Providers.Crypto\Shared.Providers.Crypto.csproj" />
+    <ProjectReference Include="..\Shared\Shared.Common\Shared.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WebSol.IntegrationTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.0.1" /> 
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.6" />
+    <PackageReference Include="Scalar.AspNetCore" Version="2.14.1" />
+    <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" Version="3.7.400" />
+  </ItemGroup>
+
+</Project>

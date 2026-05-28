@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "AWS Lambda Test Tool": {
+      "environmentVariables": {
+        "DB_ETL_EXECUTIVE_SECRET_NAME": "secret-col-satelite-db_etl_executive",
+        "FS_ETL_EXECUTIVE_SECRET_NAME": "secret-col-satelite-fs_etl_executive"
+      }
+    }
+  }
+}
